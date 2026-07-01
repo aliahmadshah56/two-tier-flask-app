@@ -1,130 +1,52 @@
- 
-# Flask App with MySQL Docker Setup
+# Two-Tier Flask App — Dockerized Deployment on AWS EC2
 
-This is a simple Flask app that interacts with a MySQL database. The app allows users to submit messages, which are then stored in the database and displayed on the frontend.
+A two-tier web application built with Flask and MySQL, containerized with Docker and deployed on AWS EC2.
 
-## Prerequisites
+## Architecture
 
-Before you begin, make sure you have the following installed:
+- **Frontend/Backend:** Flask (Python)
+- **Database:** MySQL 5.7
+- **Containerization:** Docker
+- **Networking:** Custom Docker bridge network
+- **Cloud:** AWS EC2 (Ubuntu)
+- **Registry:** Docker Hub
 
-- Docker
-- Git (optional, for cloning the repository)
+## How to Run
 
-## Setup
-
-1. Clone this repository (if you haven't already):
-
-   ```bash
-   git clone https://github.com/your-username/your-repo-name.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd your-repo-name
-   ```
-
-3. Create a `.env` file in the project directory to store your MySQL environment variables:
-
-   ```bash
-   touch .env
-   ```
-
-4. Open the `.env` file and add your MySQL configuration:
-
-   ```
-   MYSQL_HOST=mysql
-   MYSQL_USER=your_username
-   MYSQL_PASSWORD=your_password
-   MYSQL_DB=your_database
-   ```
-
-## Usage
-
-1. Start the containers using Docker Compose:
-
-   ```bash
-   docker-compose up --build
-   ```
-
-2. Access the Flask app in your web browser:
-
-   - Frontend: http://localhost
-   - Backend: http://localhost:5000
-
-3. Create the `messages` table in your MySQL database:
-
-   - Use a MySQL client or tool (e.g., phpMyAdmin) to execute the following SQL commands:
-   
-     ```sql
-     CREATE TABLE messages (
-         id INT AUTO_INCREMENT PRIMARY KEY,
-         message TEXT
-     );
-     ```
-
-4. Interact with the app:
-
-   - Visit http://localhost to see the frontend. You can submit new messages using the form.
-   - Visit http://localhost:5000/insert_sql to insert a message directly into the `messages` table via an SQL query.
-
-## Cleaning Up
-
-To stop and remove the Docker containers, press `Ctrl+C` in the terminal where the containers are running, or use the following command:
-
+### Step 1 — Create Network
 ```bash
-docker-compose down
+docker network create twoteier
 ```
 
-## To run this two-tier application using  without docker-compose
-
-- First create a docker image from Dockerfile
+### Step 2 — Run MySQL
 ```bash
-docker build -t flaskapp .
+docker run -d --name mysql \
+  --network=twoteier \
+  -e MYSQL_ROOT_PASSWORD=admin \
+  -e MYSQL_DATABASE=mydb \
+  -e MYSQL_USER=admin \
+  -e MYSQL_PASSWORD=admin \
+  mysql:5.7
 ```
 
-- Now, make sure that you have created a network using following command
+### Step 3 — Run Flask App
 ```bash
-docker network create twotier
+docker run -d -p 5000:5000 --name flaskapp \
+  --network=twoteier \
+  -e MYSQL_HOST=mysql \
+  -e MYSQL_USER=admin \
+  -e MYSQL_PASSWORD=admin \
+  -e MYSQL_DB=mydb \
+  aliahmadshah/flaskapp:latest
 ```
 
-- Attach both the containers in the same network, so that they can communicate with each other
+### Step 4 — Access
+Open: `http://<EC2-PUBLIC-IP>:5000`
 
-i) MySQL container 
+## Docker Hub
 ```bash
-docker run -d \
-    --name mysql \
-    -v mysql-data:/var/lib/mysql \
-    --network=twotier \
-    -e MYSQL_DATABASE=mydb \
-    -e MYSQL_ROOT_PASSWORD=admin \
-    -p 3306:3306 \
-    mysql:5.7
-
-```
-ii) Backend container
-```bash
-docker run -d \
-    --name flaskapp \
-    --network=twotier \
-    -e MYSQL_HOST=mysql \
-    -e MYSQL_USER=root \
-    -e MYSQL_PASSWORD=admin \
-    -e MYSQL_DB=mydb \
-    -p 5000:5000 \
-    flaskapp:latest
-
+docker pull aliahmadshah/flaskapp:latest
 ```
 
-## Notes
-
-- Make sure to replace placeholders (e.g., `your_username`, `your_password`, `your_database`) with your actual MySQL configuration.
-
-- This is a basic setup for demonstration purposes. In a production environment, you should follow best practices for security and performance.
-
-- Be cautious when executing SQL queries directly. Validate and sanitize user inputs to prevent vulnerabilities like SQL injection.
-
-- If you encounter issues, check Docker logs and error messages for troubleshooting.
-
-```
-
+## Author
+**Ali Ahmad Shah** — DevOps Engineer
